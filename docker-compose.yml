@@ -1,0 +1,46 @@
+services:
+  irodori-cpu-create-voice:
+    container_name: irodori-cpu-create-voice
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        - IRODORI_CHECKPOINT=${IRODORI_CHECKPOINT}
+    image: irodori-cpu-create-voice:latest
+    env_file:
+      - .env
+    volumes:
+      - ./models:/models
+      - ./models:/root/.cache/speech.cpp/models
+      - ./voices:/voices
+      - ./create_voice.py:/create_voice.py
+    environment:
+      - IRODORI_CHECKPOINT=${IRODORI_CHECKPOINT}
+    command: uv run --no-sync python /create_voice.py
+
+  irodori-cpu-server:
+    container_name: irodori-cpu-server
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        - IRODORI_CHECKPOINT=${IRODORI_CHECKPOINT}
+    image: irodori-cpu-server:latest
+    env_file:
+      - .env
+    ports:
+      - "${PORT}:${PORT}"
+    volumes:
+      - ./models:/models
+      - ./models:/root/.cache/speech.cpp/models
+      - ./voices:/voices
+      - ./tts_server.py:/tts_server.py
+    environment:
+      - IRODORI_HOST=${HOST}
+      - IRODORI_PORT=${PORT}
+      - IRODORI_CHECKPOINT=${IRODORI_CHECKPOINT}
+      - IRODORI_STEP=${IRODORI_STEP}
+    command: uv run --no-sync python /tts_server.py
+    depends_on:
+      irodori-cpu-create-voice:
+        condition: service_completed_successfully
